@@ -432,7 +432,7 @@ const money=n=>"$"+Math.round(n).toLocaleString("es-MX");
 const CK='<svg><use href="#ck"/></svg>';
 
 /* ---------- El plan ---------- */
-const APP_VER=9, HIST_START="2026-11-23", PLAN_START="2026-12-01", GOAL_DATE="2027-04-12", GOAL=80, CHALLENGE=75;
+const APP_VER=10, HIST_START="2026-11-23", PLAN_START="2026-12-01", GOAL_DATE="2027-04-12", GOAL=80, CHALLENGE=75;
 const DAYKEYS=["dom","lun","mar","mie","jue","vie","sab"];
 const DAYNAME={lun:"Lunes",mar:"Martes",mie:"Miércoles",jue:"Jueves",vie:"Viernes",sab:"Sábado",dom:"Domingo"};
 const ORDER=["lun","mar","mie","jue","vie","sab","dom"];
@@ -1089,7 +1089,7 @@ let lastDay=today();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&today()!==lastDay){lastDay=today();sel=null;renderAll();}});
 const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
 if(!standalone&&/iPhone|iPad/.test(navigator.userAgent))$("installTip").hidden=false;
-try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});}catch(e){}
+try{if("serviceWorker" in navigator&&location.protocol==="https:"&&window.isSecureContext){const had=!!navigator.serviceWorker.controller;let reloaded=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!had||reloaded)return;reloaded=true;location.reload();});navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){try{reg.update().catch(()=>{});}catch(e){}}});}).catch(()=>{});}}catch(e){}
 function renderAll(){$("appVer").textContent="Versión "+APP_VER;applyTheme(S.settings.theme);renderSync();renderHoy();renderRun();renderCom();renderPro();renderAj();}
 boot();
 document.addEventListener("pointerdown",askPersist,{once:true});
