@@ -181,6 +181,9 @@ h2{font:700 21px/1.15 var(--cond);margin:0;letter-spacing:.01em}
 .weeks i u{position:absolute;left:0;right:0;bottom:0;background:var(--ink-3)}
 .weeks i.ok u{background:var(--rest)}
 .weeks span{font:600 11px var(--cond);color:var(--ink-3)}
+.clb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.clb button{min-height:50px;border-radius:14px;background:var(--well);color:var(--ink);font-weight:700;font-size:15px;padding:6px 10px;transition:background 180ms ease,transform 160ms var(--ease-out)}.clb button:active{transform:scale(.97)}
+.clb button[aria-pressed=true].ok{background:var(--rest);color:var(--on)}.clb button[aria-pressed=true].bad{background:var(--pierna);color:var(--on)}
+.clseg{margin-top:12px}
 .photo-in{display:flex;gap:12px;align-items:center}
 .thumb{width:64px;height:84px;border-radius:12px;background:var(--well) center/cover;flex:none;display:grid;place-items:center;color:var(--ink-3)}
 .thumb svg{width:24px;height:24px}
@@ -301,6 +304,7 @@ textarea.input{min-height:200px;font:13px/1.4 ui-monospace,Menlo,monospace;resiz
     <button class="btn ghost sm press" id="hRun"></button>
     <section class="card goal k-rest" id="hGoal"></section>
     <section class="card" id="hFood"></section>
+    <section class="card k-rest" id="hClean"></section>
     <div class="install" id="installTip" hidden><b>Instálala en tu iPhone:</b> en Safari toca Compartir y luego “Agregar a pantalla de inicio”.</div>
   </main>
 
@@ -322,6 +326,7 @@ textarea.input{min-height:200px;font:13px/1.4 ui-monospace,Menlo,monospace;resiz
     <p class="sub" id="cWeekTxt"></p>
     <div class="seg" id="cSeg"><button data-s="menu" aria-pressed="true">Menú</button><button data-s="super">Súper</button><button data-s="prep">Meal prep</button></div>
     <div id="cBody" class="view" style="gap:12px"></div>
+    <section class="card k-rest" id="cClean"></section>
   </main>
 
   <!-- PROGRESO -->
@@ -345,11 +350,11 @@ textarea.input{min-height:200px;font:13px/1.4 ui-monospace,Menlo,monospace;resiz
       <p class="help" style="margin-top:10px">Pésate al despertar, después del baño y antes de comer. Cintura a la altura del ombligo, sin apretar. Foto con la misma luz y distancia cada semana.</p>
     </section>
     <section class="card"><div class="card-h"><h2>Peso</h2><span class="sub" id="pKgNow"></span></div><div class="chart" id="chartKg"></div>
-      <div class="legend"><span><i></i>Meta 80 kg</span><span><i class="d"></i>Reto 75 kg</span></div></section>
+      <div class="legend"><span><i></i>Meta 75 kg</span><span><i class="d"></i>Punto intermedio 80 kg</span></div></section>
     <section class="card"><div class="card-h"><h2>Cintura</h2><span class="sub" id="pWaistNow"></span></div><div class="chart" id="chartWaist"></div></section>
     <section class="card" id="pGym"></section>
     <section class="card"><div class="card-h"><h2>Racha</h2><span class="sub" id="pStreakTxt"></span></div><div class="weeks" id="pWeeks"></div>
-      <p class="help" style="margin-top:10px">Una semana cuenta cuando haces al menos 2 sesiones de fuerza (lunes a domingo).</p></section>
+      <p class="help" style="margin-top:10px">Una semana cuenta cuando haces al menos 2 sesiones de fuerza (lunes a domingo); la meta son 3.</p></section>
     <section class="card"><div class="card-h"><h2>Fotos por semana</h2></div><div class="gal" id="pGal"></div></section>
     <section class="card" id="pCmpCard"><div class="card-h"><h2>Antes y después</h2></div>
       <div class="row2" style="margin-bottom:12px"><select class="input" id="cmpA" aria-label="Antes"></select><select class="input" id="cmpB" aria-label="Después"></select></div>
@@ -390,7 +395,7 @@ textarea.input{min-height:200px;font:13px/1.4 ui-monospace,Menlo,monospace;resiz
       <div class="list"><div class="row"><span>Guardado protegido<small id="persistTxt">Revisando…</small></span></div>
         <button class="row danger" id="wipe"><span>Borrar todo<small>Datos y fotos de este celular y la copia en la nube</small></span></button></div>
     </section>
-    <p class="help" id="appVer" style="text-align:center">Versión 9</p>
+    <p class="help" id="appVer" style="text-align:center">Versión 10</p>
     <p class="help" style="text-align:center">Mi entrenador · funciona sin internet; tus registros se guardan en este celular y se copian a tu nube cuando hay señal</p>
   </main>
 </div>
@@ -432,36 +437,40 @@ const money=n=>"$"+Math.round(n).toLocaleString("es-MX");
 const CK='<svg><use href="#ck"/></svg>';
 
 /* ---------- El plan ---------- */
-const APP_VER=10, HIST_START="2026-11-23", PLAN_START="2026-12-01", GOAL_DATE="2027-04-12", GOAL=80, CHALLENGE=75;
+const APP_VER=11, HIST_START="2026-11-23", PLAN_START="2026-12-07", GOAL_DATE="2027-04-12", GOAL=75, MID=80;
 const DAYKEYS=["dom","lun","mar","mie","jue","vie","sab"];
 const DAYNAME={lun:"Lunes",mar:"Martes",mie:"Miércoles",jue:"Jueves",vie:"Viernes",sab:"Sábado",dom:"Domingo"};
 const ORDER=["lun","mar","mie","jue","vie","sab","dom"];
+/* Semana: Lun Fuerza A · Mar correr 4 km · Mié Fuerza B · Jue correr 3–4 km · Vie Fuerza C · Sáb correr 5 km · Dom descanso (ids de PLAN = día de la semana) */
 const PLAN={
- lun:{n:"Torso A",k:"torso",ex:[["Press de banca",3,"6-8","70 kg"],["Remo en polea a una mano",3,"8-10","170 lb"],["Press de hombro con mancuernas",2,"8-10","56 kg (28 c/u)"],["Jalón al pecho",2,"8-10","120 lb"],["Press de pecho iso-lateral",2,"8-10","70 kg"],["Superserie: curl con barra + tríceps en polea",2,"10-12","30 kg · 72.5 lb"]]},
- mar:{n:"Pierna A + saltos",k:"pierna",ex:[["Hack squat",3,"6-8","80 kg"],["Peso muerto rumano",2,"8","60 kg"],["Zancadas",2,"8 c/u","28 kg (14 c/u)"],["Extensión de cuádriceps",2,"10-12","160 lb"],["Pantorrilla",2,"12"],["Saltos al cajón",4,"5","Explosivos, nunca al fallo"],["Cuerda",3,"45 s"]]},
- mie:{n:"Correr suave (mié o sáb)",k:"correr",run:"suave"},
- jue:{n:"Torso B",k:"torso",ex:[["Press inclinado con mancuernas",3,"8-10","48 kg (24 c/u)"],["Dominadas al máximo",2,"máx","Meta: 8 limpias en abril"],["Dominadas asistidas",2,"6-8","18 kg de asistencia"],["Remo con mancuerna",2,"8-10","44 kg (22 c/u)"],["Elevaciones laterales",2,"10-12","24 kg (12 c/u)"],["Reverse fly en máquina",2,"10-12","130 lb"],["Superserie: martillo + tríceps con polea",2,"10-12","28 kg · 22.5 lb"]]},
- vie:{n:"Pierna B + agilidad",k:"pierna",ex:[["Hip thrust en máquina",3,"6-8","80 kg"],["Prensa",2,"8-10","Fallo en la rep 10"],["Sentadilla búlgara",2,"8 c/u","Añade peso poco a poco"],["Curl femoral",2,"10","100 lb"],["Aductor y abductor",2,"12","110 lb"],["Skater jumps",3,"20 s"],["Escalera o conos",5,"rondas"]]},
- sab:{n:"Correr suave (mié o sáb)",k:"correr",run:"suave"},
+ lun:{n:"Fuerza A · cuerpo completo",k:"torso",ex:[["Press de banca",3,"6-8","70 kg"],["Hack squat",3,"6-8","80 kg"],["Remo en polea a una mano",3,"8-10","170 lb"],["Peso muerto rumano",2,"8","60 kg"],["Press de hombro con mancuernas",2,"8-10","56 kg (28 c/u)"],["Superserie: curl con barra + tríceps en polea",2,"10-12","30 kg · 72.5 lb"]]},
+ mar:{n:"Correr 4 km suave",k:"correr",run:"suave",km:[4,4],kmTxt:"4 km"},
+ mie:{n:"Fuerza B · cuerpo completo",k:"pierna",ex:[["Press inclinado con mancuernas",3,"8-10","48 kg (24 c/u)"],["Hip thrust en máquina",3,"6-8","80 kg"],["Dominadas al máximo",2,"máx","Meta: 8 limpias en abril"],["Prensa",2,"8-10","Fallo en la rep 10"],["Elevaciones laterales",2,"10-12","24 kg (12 c/u)"],["Superserie: martillo + tríceps con polea",2,"10-12","28 kg · 22.5 lb"]]},
+ jue:{n:"Correr 3–4 km suave",k:"correr",run:"suave",km:[3,4],kmTxt:"3–4 km",alt:"Si estás cansado, cámbialo por una caminata de 30 min."},
+ vie:{n:"Fuerza C · cuerpo completo",k:"torso",ex:[["Jalón al pecho",3,"8-10","120 lb"],["Sentadilla búlgara",3,"8 c/u","Añade peso poco a poco"],["Press de pecho iso-lateral",2,"8-10","70 kg"],["Curl femoral",2,"10","100 lb"],["Remo con mancuerna",2,"8-10","44 kg (22 c/u)"],["Reverse fly en máquina",2,"10-12","130 lb"]]},
+ sab:{n:"Correr 5 km suave",k:"correr",run:"suave",km:[5,5],kmTxt:"5 km"},
  dom:{n:"Descanso",k:"rest",tag:"Registro del domingo: peso, cintura y foto de progreso"}
 };
-const ROT=["lun","mar","jue","vie"]; // Semana fija: Lun Torso A · Mar Pierna A + saltos · Jue Torso B · Vie Pierna B + agilidad (ids de PLAN = día de la semana)
-/* Versión de 45 min: cuerpo completo de 5 ejercicios por sesión de ROT, con los mismos ejercicios y cargas de PLAN. */
+const ROT=["lun","mie","vie"]; // sesiones de fuerza: A, B y C
+/* Sesiones de la semana vieja (1–4 dic, antes del plan nuevo): solo para que se vean y cuenten en la racha. */
+const LEG={mar:{n:"Pierna A",k:"pierna"},jue:{n:"Torso B",k:"torso"}};
+const sesDef=(d,k)=>(d<PLAN_START&&LEG[k])||PLAN[k];
+const isStr=(k,d)=>ROT.includes(k)||(!!d&&d<PLAN_START&&!!LEG[k]);
+/* Versión de 45 min: 5 ejercicios por sesión, con los mismos ejercicios y cargas de PLAN. */
 const FULL45={
- lun:[["Press de banca",3,"6-8","70 kg"],["Remo en polea a una mano",3,"8-10","170 lb"],["Hack squat",3,"6-8","80 kg"],["Peso muerto rumano",2,"8","60 kg"],["Superserie: curl con barra + tríceps en polea",2,"10-12","30 kg · 72.5 lb"]],
- mar:[["Saltos al cajón",3,"5","Explosivos, nunca al fallo"],["Hack squat",3,"6-8","80 kg"],["Press de pecho iso-lateral",2,"8-10","70 kg"],["Jalón al pecho",2,"8-10","120 lb"],["Peso muerto rumano",2,"8","60 kg"]],
- jue:[["Press inclinado con mancuernas",3,"8-10","48 kg (24 c/u)"],["Dominadas asistidas",2,"6-8","18 kg de asistencia"],["Prensa",2,"8-10","Fallo en la rep 10"],["Curl femoral",2,"10","100 lb"],["Superserie: martillo + tríceps con polea",2,"10-12","28 kg · 22.5 lb"]],
- vie:[["Hip thrust en máquina",3,"6-8","80 kg"],["Remo con mancuerna",2,"8-10","44 kg (22 c/u)"],["Prensa",2,"8-10","Fallo en la rep 10"],["Elevaciones laterales",2,"10-12","24 kg (12 c/u)"],["Skater jumps",3,"20 s"]]
+ lun:[["Press de banca",3,"6-8","70 kg"],["Hack squat",3,"6-8","80 kg"],["Remo en polea a una mano",3,"8-10","170 lb"],["Peso muerto rumano",2,"8","60 kg"],["Superserie: curl con barra + tríceps en polea",2,"10-12","30 kg · 72.5 lb"]],
+ mie:[["Press inclinado con mancuernas",3,"8-10","48 kg (24 c/u)"],["Hip thrust en máquina",3,"6-8","80 kg"],["Dominadas al máximo",2,"máx","Meta: 8 limpias en abril"],["Prensa",2,"8-10","Fallo en la rep 10"],["Elevaciones laterales",2,"10-12","24 kg (12 c/u)"]],
+ vie:[["Jalón al pecho",3,"8-10","120 lb"],["Sentadilla búlgara",3,"8 c/u","Añade peso poco a poco"],["Press de pecho iso-lateral",2,"8-10","70 kg"],["Curl femoral",2,"10","100 lb"],["Remo con mancuerna",2,"8-10","44 kg (22 c/u)"]]
 };
 const weekNo=d=>Math.floor((parse(d)-parse(HIST_START))/(7*864e5))+1; // numeración de semanas desde el historial (lunes 23 nov)
 const weekStart=n=>addDays(HIST_START,(n-1)*7);
 const dayKey=d=>DAYKEYS[parse(d).getDay()];
 const half=x=>Math.round(x*2)/2;
-/* Semana del plan nuevo (1 = 1–7 dic). Antes de PLAN_START cuenta como semana 1. */
+/* Semana del plan nuevo (1 = 7–13 dic). Antes de PLAN_START cuenta como semana 1. */
 const planWeek=d=>d<PLAN_START?1:Math.floor(Math.round((parse(d)-parse(PLAN_START))/864e5)/7)+1;
 const planWeekStart=w=>addDays(PLAN_START,(w-1)*7);
-const PH=[{id:"re",n:"Reentrada",p:.6,rg:"1–14 dic",sob:"3–4 reps de sobra"},{id:"su3",n:"Subida",p:.75,rg:"15–28 dic",sob:"2–3 reps de sobra"},{id:"su4",n:"Subida",p:.9,rg:"15–28 dic",sob:"1–2 reps de sobra"},{id:"nor",n:"Rutina normal",p:1,rg:"desde el 29 dic",sob:""}];
-function phase(w){const x=PH[w<=2?0:Math.min(w-2,3)];return{...x,w,pc:Math.round(x.p*100),label:w>=5?"Rutina normal":"Semana "+Math.max(1,w)+" de 4 · "+x.n+" ("+Math.round(x.p*100)+"%)"};}
+const PH=[{id:"a70",n:"Reentrada",p:.7,rg:"7–13 dic",sob:"3 reps de sobra"},{id:"a80",n:"Subida",p:.8,rg:"14–20 dic",sob:"2–3 reps de sobra"},{id:"a90",n:"Subida",p:.9,rg:"21–27 dic",sob:"1–2 reps de sobra"},{id:"nor",n:"Rutina normal",p:1,rg:"desde el 28 dic",sob:""}];
+function phase(w){const x=PH[Math.min(Math.max(w,1),4)-1];return{...x,w,pc:Math.round(x.p*100),label:w>=4?"Rutina normal":"Semana "+Math.max(1,w)+" de 3 · "+x.n+" ("+Math.round(x.p*100)+"%)"};}
 const rnd=(x,st)=>Math.round(x/st)*st;
 /* Carga sugerida: base × % de la fase. kg a 2.5, lb a 5, mancuernas "c/u" a 2 kg. Devuelve null si no hay número (nota de texto). */
 function scaleLoad(str,p){if(p>=1||!str)return null;
@@ -474,38 +483,34 @@ function scaleLoad(str,p){if(p>=1||!str)return null;
     else out.push(Math.max(u==="kg"?2.5:5,rnd(b*p,u==="kg"?2.5:5))+" "+u);
     bef.push(b+" "+u);}
   return"Sugerido: "+out.join(" · ")+" (antes "+bef.join(" · ")+")";}
-/* Pliometría suave en reentrada: [nombre, series, reps, nota] */
-const PLY={"Saltos al cajón":["Saltos al cajón bajos (suaves)",2,"5","Aterriza suave"],"Cuerda":["Cuerda",2,"30 s","Suave"],"Skater jumps":["Skater jumps",2,"15 s","Controlados"],"Escalera o conos":["Escalera o conos",3,"rondas","Ritmo suave"]};
 function scaleEx(src,ph){if(ph.p>=1)return src.map(([n,sets,reps,kg])=>({n,sets,reps,kg}));
-  return src.map(([n,sets,reps,kg])=>{let nn=n,ns=sets,nr=reps,nk=kg;const py=PLY[n];
-    if(py){if(ph.id==="re")[nn,ns,nr,nk]=py;else if(ph.id==="su3"){ns=Math.min(sets,3);if(n==="Saltos al cajón")nk="Intensidad normal, sin llegar al fallo";}}
-    else{if(ph.id==="re"&&sets>=3)ns="2–3";
-      nk=scaleLoad(kg,ph.p)||kg;
-      if(n==="Prensa")nk=ph.pc+" % · "+ph.sob;
-      if(n==="Sentadilla búlgara")nk=ph.id==="re"?"Sin peso":"Peso ligero";
-      if(n==="Dominadas al máximo"&&ph.id==="re"){ns=2;nk="Deja 2–3 de sobra · "+kg;}}
-    return{n:nn,sets:ns,reps:nr,kg:nk};});}
-/* Correr: una carrera por semana. Sem. 1–2 ninguna, sem. 3 "2–3 km", sem. 4 3 km y luego +10 % por semana, tope 6 km. [mín, máx] */
+  return src.map(([n,sets,reps,kg])=>{let ns=sets,nk=kg;
+    nk=scaleLoad(kg,ph.p)||kg;
+    if(n==="Prensa")nk=ph.pc+" % · "+ph.sob;
+    if(n==="Sentadilla búlgara")nk=ph.id==="a70"?"Sin peso":"Peso ligero";
+    if(n==="Dominadas al máximo"&&ph.id==="a70")nk="Deja 2–3 de sobra · "+kg;
+    return{n,sets:ns,reps,kg:nk};});}
+/* Correr: 3 carreras por semana desde el 7 dic (mar 4 km, jue 3–4 km, sáb 5 km) a 6:30–7:00 min/km.
+   Desde enero puede subir hasta +10 % por semana, con tope de 6–7 km por carrera (solo texto). */
 const tenth=x=>Math.round(x*10)/10;
-function runPlan(w){if(w<3)return[0,0];if(w===3)return[2,3];if(w===4)return[3,3];const k=Math.min(6,tenth(3*Math.pow(1.1,w-4)));return[k,k];}
-const runTxt=w=>{const[a,b]=runPlan(w);return!b?"Sin correr":a===b?String(b).replace(".",",")+" km":a+"–"+b+" km";};
+const RUN_DAYS=["mar","jue","sab"];
+const RUN_WEEK=[12,13]; // km por semana: [mínimo, máximo]
 const PACE_LO=390,PACE_HI=420; // 6:30 y 7:00 min/km en segundos
-function session(d,k,corta){const p=PLAN[k],w=planWeek(d),ph=phase(w),sh=!!corta&&!!FULL45[k],src=sh?FULL45[k]:p.ex;
-  const s={key:k,n:p.n+(sh?" · 45 min":""),k:p.k,tag:p.tag||"",w,ph,pre:weekNo(d)<1};
+function session(d,k,corta){const p=sesDef(d,k),w=planWeek(d),ph=phase(w),sh=!!corta&&!!FULL45[k]&&!LEG[k],src=sh?FULL45[k]:p.ex;
+  const pre=d<PLAN_START,s={key:k,n:p.n+(sh?" · 45 min":""),k:p.k,tag:p.tag||"",w,ph,pre};
   if(src)s.ex=scaleEx(src,ph);
-  if(p.run){if(w<3){s.n="Descanso";s.k="rest";s.tag="Descanso / caminar si quieres";s.free=true;}
-    else{s.run=p.run;s.km=runPlan(w)[1];s.opt=true;}}
+  if(p.run){if(pre){s.n="Descanso";s.k="rest";s.tag="Antes de arrancar · caminata de 20–30 min si quieres";s.free=true;}
+    else{s.run=p.run;s.km=p.km[1];s.kmTxt=p.kmTxt;s.alt=p.alt||"";s.opt=true;}}
   return s;}
-/* Cada día de fuerza tiene su sesión fija (lun, mar, jue, vie = id de PLAN). Un día ya hecho conserva la sesión guardada en `ses`.
+/* Cada día de fuerza tiene su sesión fija (lun, mié, vie = id de PLAN). Un día ya hecho conserva la sesión guardada en `ses`.
    `pick` (opcional) deja hacer una sesión pendiente en un día sin fuerza. */
-const isStr=k=>ROT.includes(k);
 const mon=d=>addDays(d,-((parse(d).getDay()+6)%7));
-const strDone=d=>{const g=S.days[d];return!!(g&&g.fin&&isStr(g.ses));};
+const strDone=d=>{const g=S.days[d];return!!(g&&g.fin&&isStr(g.ses,d));};
 const strWeek=ws=>{let c=0;for(let i=0;i<7;i++)if(strDone(addDays(ws,i)))c++;return c;};
-const sesId=d=>{const g=S.days[d];return g&&g.fin&&isStr(g.ses)?g.ses:g&&isStr(g.pick)?g.pick:dayKey(d);};
+const sesId=d=>{const g=S.days[d];return g&&g.fin&&isStr(g.ses,d)?g.ses:g&&ROT.includes(g.pick)?g.pick:dayKey(d);};
 /* Primera sesión de fuerza de la semana (lun–dom) que aún no se ha hecho: para pick y para lo que llega de Strava en un día sin fuerza. */
 function freeSes(d){const ws=mon(d),dn=new Set();for(let i=0;i<7;i++){const x=addDays(ws,i);if(strDone(x))dn.add(S.days[x].ses);}return ROT.find(k=>!dn.has(k))||ROT[0];}
-const finalSes=d=>isStr(sesId(d))?sesId(d):freeSes(d);
+const finalSes=d=>ROT.includes(sesId(d))?sesId(d):freeSes(d);
 const cs=d=>session(d,sesId(d),!!(S.days[d]&&S.days[d].corta));
 /* Comida: día de súper y días de meal prep (0 = domingo … 6 = sábado) */
 const DN=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
@@ -518,7 +523,7 @@ function prepTxt(){const p=prepDays().slice().sort((a,b)=>(a+6)%7-(b+6)%7).map(n
 /* ---------- Datos: todo en IndexedDB de este celular ---------- */
 const KEY="mi-entrenador:v1"; // versión vieja en localStorage (se deja intacta como respaldo)
 const WORKER_DEFAULT="";
-const blank=()=>({version:3,days:{},menus:{},shop:{},prep:{},body:[],semanas:{},cambios:[],settings:{theme:"auto",worker:WORKER_DEFAULT,superDay:0,prepDays:[0,3]},lastBackup:null});
+const blank=()=>({version:3,days:{},menus:{},shop:{},prep:{},body:[],semanas:{},cambios:[],limpio:{},settings:{theme:"auto",worker:WORKER_DEFAULT,superDay:0,prepDays:[0,3]},lastBackup:null});
 /* Migración v1/v2 → v3: guarda copia intacta en kv "S_backup_v1" (si no hay una) y solo AGREGA campos (ses, semanas, cambios, settings.superDay/prepDays, version). */
 function norm0(x){const old=!(x&&x.version),o={...blank(),...x,settings:{...blank().settings,...((x&&x.settings)||{})}};
   if(old){
@@ -526,6 +531,7 @@ function norm0(x){const old=!(x&&x.version),o={...blank(),...x,settings:{...blan
     for(const d in o.days){const g=o.days[d];if(g&&g.fin&&!g.ses&&/^\d{4}-\d\d-\d\d$/.test(d)){const k=dayKey(d);if(k!=="dom")g.ses=k;}}
     o.semanas={};o.cambios=[];}
   else{if(!o.semanas||typeof o.semanas!=="object")o.semanas={};if(!Array.isArray(o.cambios))o.cambios=[];}
+  if(!o.limpio||typeof o.limpio!=="object"||Array.isArray(o.limpio))o.limpio={}; // hábito comida limpia: {"2026-12-07":true (limpio) | false (chatarra/azúcar)}
   const st=o.settings;if(!Number.isInteger(st.superDay)||st.superDay<0||st.superDay>6)st.superDay=0;
   if(!Array.isArray(st.prepDays))st.prepDays=[0,3];
   o.version=Math.max(3,+o.version||0);
@@ -549,6 +555,7 @@ let SY={q:{},known:{},cursor:0,last:null,err:"",lastTs:0};
 const recs=()=>{const r={};for(const d in S.days)r["day:"+d]=S.days[d];for(const b of S.body)r["body:"+b.d]=b;
   for(const k in S.menus)r["menu:"+k]=S.menus[k];for(const k in S.shop)r["shop:"+k]=S.shop[k];for(const k in S.prep)r["prep:"+k]=S.prep[k];
   for(const k in S.semanas)r["semana:"+k]=S.semanas[k];
+  for(const k in S.limpio)if(typeof S.limpio[k]==="boolean")r["limpio:"+k]={ok:S.limpio[k]};
   const cb={};for(const c of S.cambios)(cb[c.semana]=cb[c.semana]||[]).push(c);for(const k in cb)r["cambios:"+k]=cb[k];return r;};
 function track(){const r=recs();let n=0;const ts=SY.lastTs=Math.max(Date.now(),(SY.lastTs||0)+1);
   for(const k in r){const j=JSON.stringify(r[k]);if(SY.known[k]!==j){SY.known[k]=j;SY.q[k]=ts;n++;}}
@@ -579,7 +586,7 @@ function dropURL(k){if(urls[k]){URL.revokeObjectURL(urls[k]);delete urls[k];}}
 
 /* ---------- Racha ---------- */
 function weekCount(n){return strWeek(weekStart(n));} // solo sesiones de fuerza (ses en ROT); las semanas viejas de correr no cuentan
-const streakMin=n=>weekStart(n)<mon(PLAN_START)?2:3; // semanas anteriores al plan nuevo siguen con su meta de 2
+const streakMin=n=>2; // una semana cuenta con 2 sesiones de fuerza (la meta son 3)
 function streak(){const cur=weekNo(today());if(cur<1)return 0;let s=weekCount(cur)>=streakMin(cur)?1:0;for(let n=cur-1;n>=1;n--){if(weekCount(n)>=streakMin(n))s++;else break;}return s;}
 const semanas=n=>n===1?"1 semana":n+" semanas";
 
@@ -592,6 +599,28 @@ function latestMenu(){const ks=Object.keys(S.menus).sort();if(!ks.length)return 
   return future.length&&nx?future[0]:cur||ks[ks.length-1];}
 function mealsOf(m,dk){const menu=(S.menus[m]||{}).menu||{};for(const k in menu)if(norm(k)===dk)return menu[k];return null;}
 
+/* ---------- Hábito: comida limpia (sin chatarra ni azúcar) ----------
+   S.limpio[fecha] = true (limpio) | false (chatarra/azúcar); sin llave = sin marcar. Meta: 5 de 7 días (lun–dom). */
+const CLEAN_GOAL=5;
+const cleanWeek=ws=>{let c=0;for(let i=0;i<7;i++)if(S.limpio[addDays(ws,i)]===true)c++;return c;};
+function cleanStreak(){let x=today();if(S.limpio[x]===undefined)x=addDays(x,-1);let n=0;while(S.limpio[x]===true){n++;x=addDays(x,-1);}return n;}
+function setClean(d,v){if(S.limpio[d]===v)delete S.limpio[d];else S.limpio[d]=v;persist();renderClean();}
+let clAgo=0; // 0 = hoy, 1 = ayer
+function cleanHTML(full){const t=today(),d=addDays(t,-clAgo),v=S.limpio[d],c=cleanWeek(mon(t)),st=cleanStreak();
+  let h='<div class="card-h"><h2>Comida limpia</h2><span class="sub n" style="font-size:16px">'+c+'/'+CLEAN_GOAL+' días limpios'+(c>=CLEAN_GOAL?" · meta lograda":"")+'</span></div>'+
+    '<div class="meter"><i style="width:'+Math.min(100,c/CLEAN_GOAL*100)+'%"></i></div>'+
+    '<div class="seg clseg" data-clseg><button data-cd="0" aria-pressed="'+(clAgo===0)+'">Hoy</button><button data-cd="1" aria-pressed="'+(clAgo===1)+'">Ayer</button></div>'+
+    '<div class="clb"><button class="ok" data-cl="1" aria-pressed="'+(v===true)+'">Limpio ✓</button><button class="bad" data-cl="0" aria-pressed="'+(v===false)+'">Comí chatarra/azúcar</button></div>'+
+    '<p class="help" style="margin-top:8px">'+(v===undefined?"Sin marcar":v?"Marcado como limpio":"Marcado con chatarra/azúcar")+' · '+(clAgo?"ayer":"hoy")+'. Toca otra vez para desmarcar. Racha: <b>'+(st===1?"1 día limpio":st+" días limpios")+' seguidos</b>. Meta: 5 de 7 días (lunes a domingo).</p>';
+  if(full){const cur=mon(t);let wh="";
+    for(let i=7;i>=0;i--){const ws=addDays(cur,-7*i),n=cleanWeek(ws);wh+='<div><i class="'+(n>=CLEAN_GOAL?"ok":"")+'"><u style="height:'+Math.min(100,n/7*100)+'%"></u></i><span>'+parse(ws).getDate()+'/'+(parse(ws).getMonth()+1)+'</span></div>';}
+    h+='<div style="margin-top:14px"><div class="card-h" style="margin-bottom:8px"><h2 style="font-size:17px">Últimas 8 semanas</h2><span class="sub">verde = 5 de 7</span></div><div class="weeks">'+wh+'</div></div>';}
+  return h;}
+function renderClean(){$("hClean").innerHTML=cleanHTML(false);$("cClean").innerHTML=cleanHTML(true);}
+function cleanClick(e){const q=e.target.closest("[data-cd]");if(q){clAgo=+q.dataset.cd;renderClean();return;}
+  const b=e.target.closest("[data-cl]");if(b)setClean(addDays(today(),-clAgo),b.dataset.cl==="1");}
+$("hClean").addEventListener("click",cleanClick);$("cClean").addEventListener("click",cleanClick);
+
 /* ---------- HOY ---------- */
 let sel=null;
 function renderHoy(){
@@ -603,17 +632,17 @@ function renderHoy(){
   const when=done?(isToday?"Hecha hoy":"Hecha el "+parse(sel).toLocaleDateString("es-MX",{weekday:"long",day:"numeric"})):(isToday?"Hoy toca:":parse(sel).toLocaleDateString("es-MX",{weekday:"long",day:"numeric"})+":");
   $("hHero").className="hero k-"+s.k;
   $("hHero").innerHTML='<p class="when">'+esc(when)+'</p><h1>'+esc(s.n)+'</h1><p class="tag">'+(s.pre?"Antes de arrancar":s.ph.label+" · "+s.ph.rg)+(g.corta?" · versión de 45 min":"")+'</p>'+(done&&g.src==="strava"?'<p class="tag">✓ Llegó desde Strava</p>':'')+notes.map(n=>'<p class="tag">'+esc(n)+'</p>').join("");
-  // Contador semanal de fuerza (lunes a domingo): meta mínima 2
+  // Contador semanal de fuerza (lunes a domingo): meta 3, mínimo para la racha 2
   const c=strWeek(mon(t));
-  $("hCount").innerHTML='<div class="card-h"><h2>Esta semana</h2><span class="sub n" style="font-size:16px">'+c+"/4 sesiones de fuerza"+(c>4?" · +"+(c-4)+" extra":c===4?" · semana completa":c===3?" · racha asegurada":"")+'</span></div><div class="meter"><i style="width:'+Math.min(100,c/4*100)+'%"></i></div><p class="help" style="margin-top:8px">Con 3 sesiones a la semana mantienes tu racha.</p>';
+  $("hCount").innerHTML='<div class="card-h"><h2>Esta semana</h2><span class="sub n" style="font-size:16px">'+c+"/3 sesiones de fuerza"+(c>3?" · +"+(c-3)+" extra":c===3?" · semana completa":c===2?" · racha asegurada":"")+'</span></div><div class="meter"><i style="width:'+Math.min(100,c/3*100)+'%"></i></div><p class="help" style="margin-top:8px">Con 2 sesiones a la semana mantienes tu racha; la meta son 3. Los otros días, o de extra, camina 20–30 min.</p>';
   // Tira de la semana: fuerza hecha (grande) y carreras (mediana)
   const ws=mon(sel);let ph="";
-  for(let i=0;i<7;i++){const d=addDays(ws,i),dk=dayKey(d),gd=S.days[d],sd=strDone(d),rn=!sd&&!!gd&&parseFloat(gd.km)>0,k=sd?PLAN[gd.ses].k:rn?"correr":"rest";
-    ph+='<button class="plate press '+(sd?"big":rn?"mid":"sm")+' k-'+k+(sd||rn?" done":"")+(d===t?" today":"")+'" data-d="'+d+'" aria-pressed="'+(d===sel)+'" aria-label="'+DAYNAME[dk]+': '+(sd?esc(PLAN[gd.ses].n)+", hecho":rn?"carrera":"sin sesión")+'"><i></i><span>'+DAYNAME[dk][0]+'</span></button>';}
+  for(let i=0;i<7;i++){const d=addDays(ws,i),dk=dayKey(d),gd=S.days[d],sd=strDone(d),rn=!sd&&!!gd&&parseFloat(gd.km)>0,k=sd?sesDef(d,gd.ses).k:rn?"correr":(d>=PLAN_START&&PLAN[dk]?PLAN[dk].k:"rest");
+    ph+='<button class="plate press '+(sd?"big":rn?"mid":"sm")+' k-'+k+(sd||rn?" done":"")+(d===t?" today":"")+'" data-d="'+d+'" aria-pressed="'+(d===sel)+'" aria-label="'+DAYNAME[dk]+': '+(sd?esc(sesDef(d,gd.ses).n)+", hecho":rn?"carrera":"sin sesión")+'"><i></i><span>'+DAYNAME[dk][0]+'</span></button>';}
   $("hPlates").innerHTML=ph;
   // Semana de regreso
-  const pz=s.ph;$("hSoft").hidden=!!s.pre;
-  $("hSoft").innerHTML='<div><b>'+esc(pz.label)+'</b> · '+esc(pz.rg)+'. '+({re:"Pesos al 60 % de lo que movías, saltos suaves y una serie menos en lo de 3. Termina cada serie con 3–4 reps de sobra.",su3:"Pesos al 75 %, series normales y saltos sin llegar al fallo. Deja 2–3 reps de sobra.",su4:"Pesos al 90 %, series normales. Deja 1–2 reps de sobra.",nor:"Pesos al 100 %."})[pz.id]+'</div>';
+  const pz=s.ph;$("hSoft").hidden=!!s.pre||!s.ex;
+  $("hSoft").innerHTML='<div><b>'+esc(pz.label)+'</b> · '+esc(pz.rg)+'. '+({a70:"Pesos al 70 % de lo que movías, 3 series y 3 reps de sobra (RIR 3).",a80:"Pesos al 80 %. Deja 2–3 reps de sobra (RIR 2–3).",a90:"Pesos al 90 %. Deja 1–2 reps de sobra (RIR 1–2).",nor:"Pesos al 100 %."})[pz.id]+'</div>';
   const str=!!s.ex;$("hWork").hidden=!str;$("hDone").hidden=!str;
   renderDay(s,sel,isToday);
   // Bloque de trabajo (la versión de 45 min guarda sus checks en exc, para no chocar con ex)
@@ -637,13 +666,14 @@ function renderDay(s,d,isToday){const el=$("hDay"),dow=parse(d).getDay(),ws=mon(
   el.className="card k-"+s.k;
   if(dow===0){const bs=S.body.filter(r=>inW(r.d)),hasKg=bs.some(r=>r.kg>0),hasW=bs.some(r=>r.waist>0);
     const draw=ph=>{if(sel!==d)return;const row=(ok,t)=>'<li style="display:flex;gap:10px;align-items:center;padding:4px 0"><b class="n" style="width:20px">'+(ok?"✓":"○")+'</b><span>'+t+'</span></li>';
-      el.innerHTML='<div class="card-h"><h2>Registro del domingo</h2><span class="sub">'+(hasKg&&hasW&&ph?"completo":"pendiente")+'</span></div><p class="help" style="margin-bottom:6px">Peso, cintura y foto de progreso, en ayunas.</p><ul style="list-style:none;padding:0;margin:0">'+row(hasKg,"Peso")+row(hasW,"Cintura")+row(ph,ph===null?"Foto de progreso (revisando…)":"Foto de progreso")+'</ul><button class="btn ghost sm press" data-go="pro" style="margin-top:10px;background:var(--well)">Ir a registrar en Progreso</button>';};
+      el.innerHTML='<div class="card-h"><h2>Registro del domingo</h2><span class="sub">'+(hasKg&&hasW&&ph?"completo":"pendiente")+'</span></div><p class="help" style="margin-bottom:6px">Peso, cintura y foto de progreso, en ayunas. Descansa; si quieres, camina 20–30 min.</p><ul style="list-style:none;padding:0;margin:0">'+row(hasKg,"Peso")+row(hasW,"Cintura")+row(ph,ph===null?"Foto de progreso (revisando…)":"Foto de progreso")+'</ul><button class="btn ghost sm press" data-go="pro" style="margin-top:10px;background:var(--well)">Ir a registrar en Progreso</button>';};
     el.hidden=false;draw(null);photoKeys().then(k=>draw(k.some(inW))).catch(()=>draw(false));return;}
-  if(s.opt||s.free){const rk=runKmOn(d),wk=weekRunKmAt(ws),oth=tenth(wk-rk);
+  if(s.free){el.hidden=false;
+    el.innerHTML='<div class="card-h"><h2>Antes de arrancar</h2></div><p class="help">El plan arranca el lunes 7 de diciembre. Mientras tanto descansa o haz una caminata de 20–30 min.</p>';return;}
+  if(s.opt){const rk=runKmOn(d);
     el.hidden=false;
-    el.innerHTML=s.free?'<div class="card-h"><h2>Descanso</h2></div><p class="help">Semanas 1 y 2: sin correr. Camina si quieres; la primera carrera es en la semana 3 (desde el 15 dic).</p>'
-      :'<div class="card-h"><h2>Correr suave (opcional)</h2><span class="sub n">'+esc(runTxt(s.w))+'</span></div><p class="help">Una carrera por semana, miércoles o sábado, a trote suave ('+paceTxt(PACE_LO)+'–'+paceTxt(PACE_HI)+' /km). '+
-        (rk>0?'<b>Carrera de este día registrada: '+fmt1(rk)+' km. ✓</b>':oth>0?'<b>Ya corriste esta semana ('+fmt1(oth)+' km). Hoy descansa.</b>':'Aún no corres esta semana.')+'</p>';return;}
+    el.innerHTML='<div class="card-h"><h2>'+esc(s.n)+'</h2><span class="sub n">'+esc(s.kmTxt)+'</span></div><p class="help">Trote suave a '+paceTxt(PACE_LO)+'–'+paceTxt(PACE_HI)+' /km. '+(s.alt?esc(s.alt)+' ':'')+
+        (rk>0?'<b>Carrera de este día registrada: '+fmt1(rk)+' km. ✓</b> ':'')+'No corras diario todavía; los otros días camina.</p>';return;}
   el.hidden=true;}
 const fmt1=x=>String(+(+x).toFixed(1)).replace(".",",");
 function renderGoal(){const t=today(),kgs=S.body.filter(r=>r.kg>0),first=kgs[0],last=kgs[kgs.length-1];
@@ -651,7 +681,7 @@ function renderGoal(){const t=today(),kgs=S.body.filter(r=>r.kg>0),first=kgs[0],
   const left=Math.max(0,Math.round((parse(GOAL_DATE)-parse(t))/864e5));
   let pct=0;if(first&&last){pct=first.kg===GOAL?1:(first.kg-last.kg)/(first.kg-GOAL);pct=Math.max(0,Math.min(1,pct));}
   const show=wk||last;
-  $("hGoal").innerHTML='<div class="card-h"><h2>Rumbo a '+GOAL+' kg</h2><span class="sub">12 abr · faltan '+left+' días</span></div><p class="help" style="margin-bottom:8px">Meta: '+GOAL+' kg para el 12 de abril · Reto: '+CHALLENGE+' kg</p>'+
+  $("hGoal").innerHTML='<div class="card-h"><h2>Rumbo a '+GOAL+' kg</h2><span class="sub">12 abr · faltan '+left+' días</span></div><p class="help" style="margin-bottom:8px">Meta: '+GOAL+' kg para el 12 de abril de 2027 (tu cumpleaños) · Punto intermedio: '+MID+' kg</p>'+
     (show?'<div><span class="big n">'+fmt1(show.kg)+'</span><span class="u">kg</span> <span class="sub" style="display:inline">'+(wk?"esta semana":"último registro")+'</span></div>'+
       '<div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(pct*100)+'"><i style="width:'+(pct*100)+'%"></i></div>'+
       '<div class="foot"><span>Empezaste en '+fmt1(first.kg)+' kg</span><span>'+(last.kg<=GOAL?"¡Meta lograda!":"Faltan "+fmt1(last.kg-GOAL)+" kg · "+Math.round(pct*100)+" %")+'</span></div>'
@@ -669,7 +699,7 @@ $("hDone").onclick=()=>{const d=sel,g=D(d);
   if(strDone(d)){if(!confirmTwice($("hDone"),"Toca otra vez para desmarcar la sesión"))return;g.fin=false;delete g.ses;persist();renderHoy();return;}
   g.fin=true;g.ses=finalSes(d);persist();renderHoy();
   const c=strWeek(mon(d));
-  celebrate(weekNo(d)<1?"¡Bien!":c>4?"Sesión extra: +"+(c-4)+" sobre las 4. ¡Bien!":c===4?"Semana completa: 4 de 4. Racha de "+semanas(streak())+".":c===3?"3 sesiones: tu racha está asegurada ("+semanas(streak())+"). Falta 1 para la semana completa.":"Sesión "+c+" de 4 esta semana. Con 3 mantienes tu racha.");};
+  celebrate(d<PLAN_START?"¡Bien!":c>3?"Sesión extra: +"+(c-3)+" sobre las 3. ¡Bien!":c===3?"Semana completa: 3 de 3. Racha de "+semanas(streak())+".":c===2?"2 sesiones: tu racha está asegurada ("+semanas(streak())+"). Falta 1 para la semana completa.":"Sesión "+c+" de 3 esta semana. Con 2 mantienes tu racha.");};
 $("hPick").onclick=()=>{const g=D(sel);g.pick=freeSes(sel);persist();renderHoy();};
 $("hShort").onclick=()=>{const g=D(sel);g.corta=!g.corta;persist();renderHoy();};
 $("hRun").onclick=()=>{go("run");$("rgKm").focus();};
@@ -779,19 +809,19 @@ function chart(el,pts,opt){
 async function renderPro(){
   renderGym();
   const t=today(),left=Math.round((parse(GOAL_DATE)-parse(t))/864e5);
-  $("pLeft").textContent=left>0?"Faltan "+left+" días para el 12 de abril":"Llegó el 12 de abril";
+  $("pLeft").textContent=left>0?"Faltan "+left+" días para tu cumpleaños (12 de abril)":"Llegó tu cumpleaños, 12 de abril";
   if(!$("inDate").value)$("inDate").value=t;
   const kgs=S.body.filter(r=>r.kg>0),ws=S.body.filter(r=>r.waist>0),first=kgs[0],last=kgs[kgs.length-1];
   const diff=first&&last?last.kg-first.kg:0;
-  $("pStats").innerHTML=[[last?String(last.kg).replace(".",","):"—","kg ahora"],[last?(last.kg>GOAL?String((last.kg-GOAL).toFixed(1)).replace(".",","):"✓"):"—",last&&last.kg<=GOAL?"meta de 80 kg":"kg para la meta"],[first&&kgs.length>1?(diff>0?"+":"")+String(diff.toFixed(1)).replace(".",","):"—","kg desde el inicio"]]
+  $("pStats").innerHTML=[[last?String(last.kg).replace(".",","):"—","kg ahora"],[last?(last.kg>GOAL?String((last.kg-GOAL).toFixed(1)).replace(".",","):"✓"):"—",last&&last.kg<=GOAL?"meta de "+GOAL+" kg":"kg para la meta"],[first&&kgs.length>1?(diff>0?"+":"")+String(diff.toFixed(1)).replace(".",","):"—","kg desde el inicio"]]
     .map(([b,l])=>'<div class="stat"><b>'+b+'</b><span>'+l+'</span></div>').join("");
   $("pKgNow").textContent=last?"Último: "+parse(last.d).toLocaleDateString("es-MX",{day:"numeric",month:"short"}):"";
   const wl=ws[ws.length-1];$("pWaistNow").textContent=wl?String(wl.waist).replace(".",",")+" cm":"";
-  chart($("chartKg"),kgs.map(r=>({d:r.d,v:r.kg})),{label:"Peso",lines:[{v:GOAL,c:"var(--rest)"},{v:CHALLENGE,c:"var(--correr)",dash:true}]});
+  chart($("chartKg"),kgs.map(r=>({d:r.d,v:r.kg})),{label:"Peso",lines:[{v:GOAL,c:"var(--rest)"},{v:MID,c:"var(--correr)",dash:true}]});
   chart($("chartWaist"),ws.map(r=>({d:r.d,v:r.waist})),{label:"Cintura",lines:[]});
   // Racha: últimas 8 semanas
   const cur=Math.max(1,weekNo(t)),from=Math.max(1,cur-7);let wh="";
-  for(let n=from;n<from+8;n++){const c=n<=cur?weekCount(n):0;wh+='<div><i class="'+(c>=2?"ok":"")+'"><u style="height:'+Math.min(100,c/4*100)+'%"></u></i><span>S'+n+'</span></div>';}
+  for(let n=from;n<from+8;n++){const c=n<=cur?weekCount(n):0;wh+='<div><i class="'+(c>=2?"ok":"")+'"><u style="height:'+Math.min(100,c/3*100)+'%"></u></i><span>S'+n+'</span></div>';}
   $("pWeeks").innerHTML=wh;const st=streak();$("pStreakTxt").textContent=st?semanas(st)+" seguidas":"Empieza esta semana";
   // Galería: la última foto de cada semana
   let keys=[];try{keys=await photoKeys();}catch(e){}
@@ -832,7 +862,7 @@ function share(name,blob){const file=new File([blob],name,{type:blob.type});
 function summary(){const t=today(),cur=weekNo(t),weeks=[];for(let n=1;n<=Math.max(0,cur);n++){const s=[];for(let i=0;i<7;i++){const d=addDays(weekStart(n),i),g=S.days[d],ss=g&&g.ses&&PLAN[g.ses]?session(d,g.ses,g.corta):null;
     if(g&&(g.fin||g.km))s.push({fecha:d,sesion:ss?ss.n:"Carrera",hecha:!!g.fin,corta:g.corta?true:undefined,km:g.km?+g.km:undefined,min:g.min?+g.min:undefined});}weeks.push({semana:n,inicio:weekStart(n),sesionesHechas:weekCount(n),sesiones:s,cambios:S.cambios.filter(c=>+c.semana===n)});}
   const kgs=S.body.filter(r=>r.kg>0);
-  return{semanaActual:cur,racha:streak(),meta:{kg:GOAL,reto:CHALLENGE,fecha:GOAL_DATE,inicio:HIST_START,inicioPlan:PLAN_START},pesoInicial:kgs[0]||null,pesoActual:kgs[kgs.length-1]||null,semanas:weeks};}
+  return{semanaActual:cur,racha:streak(),meta:{kg:GOAL,intermedio:MID,fecha:GOAL_DATE,inicio:HIST_START,inicioPlan:PLAN_START},comidaLimpia:{diasLimpiosEstaSemana:cleanWeek(mon(t)),meta:CLEAN_GOAL,rachaDias:cleanStreak(),dias:S.limpio},pesoInicial:kgs[0]||null,pesoActual:kgs[kgs.length-1]||null,semanas:weeks};}
 $("bkSave").onclick=()=>{S.lastBackup=Date.now();persist();
   const out={app:"mi-entrenador",version:3,exportado:new Date().toISOString(),resumen:summary(),cambios:S.cambios,datos:S};
   share("respaldo-entrenador-"+today()+".json",new Blob([JSON.stringify(out,null,1)],{type:"application/json"}));renderAj();};
@@ -927,6 +957,7 @@ function applyRemote(items){let ch=0;
     else if(t==="shop"){if(v)S.shop[id]=v;else delete S.shop[id];}
     else if(t==="prep"){if(v)S.prep[id]=v;else delete S.prep[id];}
     else if(t==="semana"){if(v)S.semanas[id]=v;else delete S.semanas[id];}
+    else if(t==="limpio"){if(v&&typeof v.ok==="boolean")S.limpio[id]=v.ok;else delete S.limpio[id];}
     else if(t==="cambios"){S.cambios=S.cambios.filter(c=>String(c.semana)!==id);if(Array.isArray(v))S.cambios.push(...v);}
     else continue;
     if(j===undefined)delete SY.known[k];else SY.known[k]=j;ch++;}
@@ -985,19 +1016,20 @@ const paceTxt=s=>Math.floor(s/60)+":"+pad(Math.round(s%60));
 const durTxt=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?h+":"+pad(m)+":"+pad(x):m+":"+pad(x);};
 function runKmOn(d){const R=byDay(ACT.runs),g=S.days[d];return Math.max(R[d]?R[d].reduce((s,a)=>s+a.km,0):0,g&&parseFloat(g.km)>0?parseFloat(g.km):0);}
 function weekRunKmAt(ws){let km=0;for(let i=0;i<7;i++)km+=runKmOn(addDays(ws,i));return tenth(km);} // 7 días desde ws
-function renderRun(){const t=today(),cur=planWeek(t),[,meta]=runPlan(cur),done=weekRunKmAt(mon(t)),pct=meta?Math.min(1,done/meta):0;
+function renderRun(){const t=today(),pre=t<PLAN_START,cur=planWeek(t),[lo,hi]=RUN_WEEK,done=weekRunKmAt(mon(t)),pct=pre?0:Math.min(1,done/lo);
   const rd=$("rgD");if(!rd.value||rd.value===rd.dataset.def){rd.value=t;rd.dataset.def=t;}
-  $("rWeek").innerHTML='<div class="card-h"><h2>Esta semana</h2><span class="sub">Semana '+cur+(cur<=2?" · reentrada":cur<=4?" · subida":"")+'</span></div>'+
-    '<div class="wkm"><span class="big n">'+fmt1(done)+'</span><span class="of">'+(meta?'de '+runTxt(cur):'km · sin meta')+'</span></div>'+
+  const dayRow=RUN_DAYS.map(k=>{const d=addDays(mon(t),ORDER.indexOf(k)),rk=runKmOn(d);return'<li><span><b>'+DAYNAME[k].slice(0,3)+'</b><span class="dl">'+parse(d).toLocaleDateString("es-MX",{day:"numeric",month:"short"})+'</span></span><span class="d">'+esc(PLAN[k].kmTxt)+(rk>0?' · hiciste <b>'+fmt1(rk)+' km</b>'+CK:'')+'</span></li>';}).join("");
+  $("rWeek").innerHTML='<div class="card-h"><h2>Esta semana</h2><span class="sub">'+(pre?"Arranca el lunes 7 dic":"Semana "+cur)+'</span></div>'+
+    '<div class="wkm"><span class="big n">'+fmt1(done)+'</span><span class="of">de '+lo+'–'+hi+' km</span></div>'+
     '<div class="meter"><i style="width:'+(pct*100)+'%"></i></div>'+
-    '<p class="help" style="margin-top:10px">'+(meta?'Esta semana: 1 carrera de '+runTxt(cur)+' a trote suave, el miércoles o el sábado. '+(done>=meta?"¡Meta de la semana cumplida!":done>0?"Ya corriste esta semana; el otro día descansa.":"Aún no corres esta semana."):'Semanas 1 y 2: sin correr, solo caminar si quieres. La primera carrera es en la semana 3 (desde el 15 dic).')+'</p>';
-  // Plan: semana anterior + las próximas
-  const first5=(()=>{for(let w=1;w<60;w++)if(runPlan(w)[1]>=5)return w;})();
-  let rows="";for(let w=Math.max(1,cur-1);w<=cur+5;w++){const s0=planWeekStart(w);
+    '<ul class="plan" style="margin-top:10px">'+dayRow+'</ul>'+
+    '<p class="help" style="margin-top:10px">'+(pre?"Todavía no arranca el plan: hasta el domingo camina si quieres. ":"")+'3 carreras por semana a trote suave ('+paceTxt(PACE_LO)+'–'+paceTxt(PACE_HI)+' /km). No corras diario todavía; los otros días camina.</p>';
+  // Plan: semana anterior y las próximas (hasta enero es la misma semana)
+  let rows="";for(let w=Math.max(1,cur-1);w<=cur+3;w++){const s0=planWeekStart(w);
     rows+='<li class="'+(w===cur?"cur":"")+'"><span><b>S'+w+'</b><span class="dl">'+parse(s0).toLocaleDateString("es-MX",{day:"numeric",month:"short"})+'</span></span>'+
-      '<span class="d">1 carrera <b>'+esc(runTxt(w))+'</b>'+(w<=cur&&runPlan(w)[1]>0&&weekRunKmAt(s0)>=runPlan(w)[1]?CK:"")+'</span></li>';}
-  $("rPlan").innerHTML='<div class="card-h"><h2>Plan de regreso</h2><span class="sub">una carrera por semana</span></div><ul class="plan">'+rows+'</ul>'+
-    '<p class="help" style="margin-top:10px">Desde la semana 5 sube 10 % por semana, con tope de 6 km. Primera carrera de 5 km: semana '+first5+' (desde el '+parse(planWeekStart(first5)).toLocaleDateString("es-MX",{day:"numeric",month:"short"})+').</p>';
+      '<span class="d">Mar 4 · Jue 3–4 · Sáb 5 km'+(w<=cur&&!(pre&&w===cur)&&weekRunKmAt(s0)>=lo?CK:"")+'</span></li>';}
+  $("rPlan").innerHTML='<div class="card-h"><h2>Plan de carreras</h2><span class="sub">3 por semana</span></div><ul class="plan">'+rows+'</ul>'+
+    '<p class="help" style="margin-top:10px">Desde enero puedes subir hasta +10 % por semana, con tope de 6–7 km por carrera. Jueves es opcional: si estás cansado, camina 30 min. No corras diario todavía; los otros días camina.</p>';
   // Últimas carreras: las de Strava y las que registraste a mano (días sin carrera de Strava)
   const R2=byDay(ACT.runs),man=Object.keys(S.days).filter(d=>!R2[d]&&parseFloat(S.days[d].km)>0).map(d=>({id:"m"+d,d,km:parseFloat(S.days[d].km),sec:(parseFloat(S.days[d].min)||0)*60}));
   const runs=Object.values(ACT.runs).concat(man).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:(+b.id||0)-(+a.id||0)).slice(0,12);
@@ -1090,7 +1122,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&today()!=
 const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
 if(!standalone&&/iPhone|iPad/.test(navigator.userAgent))$("installTip").hidden=false;
 try{if("serviceWorker" in navigator&&location.protocol==="https:"&&window.isSecureContext){const had=!!navigator.serviceWorker.controller;let reloaded=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!had||reloaded)return;reloaded=true;location.reload();});navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){try{reg.update().catch(()=>{});}catch(e){}}});}).catch(()=>{});}}catch(e){}
-function renderAll(){$("appVer").textContent="Versión "+APP_VER;applyTheme(S.settings.theme);renderSync();renderHoy();renderRun();renderCom();renderPro();renderAj();}
+function renderAll(){$("appVer").textContent="Versión "+APP_VER;applyTheme(S.settings.theme);renderSync();renderHoy();renderRun();renderCom();renderClean();renderPro();renderAj();}
 boot();
 document.addEventListener("pointerdown",askPersist,{once:true});
 })();
